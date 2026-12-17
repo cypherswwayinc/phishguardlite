@@ -2,6 +2,7 @@
 // Local, offline URL risk scoring. No network calls: everything runs in the browser.
 
 import { resolveLink } from "./links";
+import { latinLookAlike, toUnicodeHost } from "./idn";
 
 export type Label = "Safe" | "Caution" | "High Risk";
 
@@ -235,7 +236,7 @@ function canon(s: string): string {
     .replace(/[5$]/g, "s");
 }
 
-type BrandFinding = { reason: string; inSubdomain: boolean } | null;
+type BrandFinding = { reason: string; name: string; inSubdomain: boolean } | null;
 
 /** True when `flat` is made only of `brand` (at least once) and lure words: "paypalsecure", "rbcbanking". */
 function isBrandWithLureWords(flat: string, brand: string): boolean {
@@ -300,24 +301,25 @@ function brandFinding(host: string): BrandFinding {
     if (!SHORT_BRANDS.has(brand) && tokens.includes(brand)) {
       return {
         reason: `Imitates ${name} (${host} is not an official ${name} domain)`,
+        name,
         inSubdomain: subdomainTokens.includes(brand),
       };
     }
     // Another brand's own name (rbcroyalbank, microsoftonline) is never a lure-word combination.
     if (!(siteFlat in BRANDS) && isBrandWithLureWords(siteFlat, brand)) {
-      return { reason: `Imitates ${name} (${host} is not an official ${name} domain)`, inSubdomain: false };
+      return { reason: `Imitates ${name} (${host} is not an official ${name} domain)`, name, inSubdomain: false };
     }
     if (brand.length >= 5) {
       const canonBrand = canon(brand);
       if (tokens.some((t) => t !== brand && canon(t) === canonBrand)) {
-        return { reason: `Look-alike of ${name}: ${reg}`, inSubdomain: false };
+        return { reason: `Look-alike of ${name}: ${reg}`, name, inSubdomain: false };
       }
       if (
         brand.length >= 6 &&
         Math.abs(labelFlat.length - brand.length) <= 1 &&
         editDistance(labelFlat, brand) === 1
       ) {
-        return { reason: `Look-alike of ${name}: ${reg}`, inSubdomain: false };
+        return { reason: `Look-alike of ${name}: ${reg}`, name, inSubdomain: false };
       }
     }
   }
@@ -326,11 +328,42 @@ function brandFinding(host: string): BrandFinding {
     const front = `.${host.slice(0, host.length - reg.length)}`; // ".login.outlook.com."
     for (const official of EMBEDDED_OFFICIAL) {
       if (reg !== official && front.includes(`.${official}.`)) {
-        return { reason: `Contains "${official}" but the real site is ${reg}`, inSubdomain: true };
+        return { reason: `Contains "${official}" but the real site is ${reg}`, name: official, inSubdomain: true };
       }
     }
   }
   return null;
+}
+
+/**
+ * A name spelled with look-alike letters, usually from another alphabet: "раураl.com" typed with
+ * Cyrillic letters reads as paypal.com but is a different site. Chrome gives us such a name as punycode
+ * (xn--...), so decode it, swap the look-alike letters for the Latin ones they imitate, and check
+ * that against the brand list. A name that only looks foreign (real Russian or Greek words) has
+ * letters with no look-alike and is left to the generic punycode warning.
+ */
+function homoglyphFinding(host: string): BrandFinding {
+  if (!/(^|\.)xn--/i.test(host)) return null;
+  const unicode = toUnicodeHost(host);
+  const latin = latinLookAlike(unicode);
+  if (!latin || latin === unicode) return null;
+  const reg = registrableDomain(latin);
+  const label = registrableLabel(latin);
+  let name: string | null = null;
+  let inSubdomain = false;
+  for (const [brand, legit] of Object.entries(BRANDS)) {
+    if (label === brand || legit.includes(reg)) {
+      name = brandName(brand);
+      break;
+    }
+  }
+  if (!name) {
+    const found = brandFinding(latin);
+    if (!found) return null;
+    name = found.name;
+    inSubdomain = found.inSubdomain;
+  }
+  return { reason: `Imitates ${name}: uses look-alike letters to spell ${reg}`, name, inSubdomain };
 }
 
 // ---------------------------------------------------------------------------
@@ -400,7 +433,7 @@ function scoreParsed(url: URL, linkText?: string | null): Score {
     if (extraLabels >= 3) add(10, "Unusually many subdomains");
   }
 
-  const brand = brandFinding(host);
+  const brand = brandFinding(host) ?? homoglyphFinding(host);
   if (brand) add(brand.inSubdomain ? 50 : 35, brand.reason);
 
   // Pages anyone can publish (free hosting, forms, sites). A nudge on its own; with sign-in
@@ -435,8 +468,9 @@ export function scoreUrl(u: string, linkText?: string | null): Score {
 }
 
 /**
- * Analyse an <a href>: resolves relative URLs, unwraps known redirect wrappers
- * (Google, Microsoft Safe Links, LinkedIn, Facebook) and scores the real destination.
+ * Analyse an <a href>: resolves relative URLs, unwraps known redirect wrappers (Google, Microsoft
+ * Safe Links, Proofpoint, Barracuda, LinkedIn, Facebook, Instagram, YouTube, Bing) and scores the
+ * real destination.
  * Returns null for non-web links (mailto:, tel:, #anchors, javascript:).
  */
 export function analyzeLink(href: string, linkText?: string | null, base?: string): LinkAnalysis | null {

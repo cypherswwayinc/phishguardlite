@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.1
+
+### Improved detection
+- **Links rewritten by email-security tools are followed to the real address.** Added Proofpoint URL
+  Defense (all three versions, on `urldefense.proofpoint.com` and `urldefense.com`) and Barracuda
+  (`linkprotect.cudasvc.com`). A bad link behind one of these used to show no badge, because the
+  wrapper's own address looks fine. Also added the Instagram, Messenger and YouTube link redirects and
+  Bing search result links. Mimecast links hide the address in a token and still cannot be followed.
+- **Look-alike letters are High Risk and name the brand.** A name written with Cyrillic or Greek letters
+  (or accented letters) that spells a known brand, such as `раураl.com` for paypal.com, was only a
+  generic Caution. It is now High Risk, with a reason like "Imitates PayPal: uses look-alike letters to
+  spell paypal.com". Real foreign-language names (for example `яндекс.рф`) are not called imitations.
+
+### Changed
+- The settings field "Tenant Key" is now called "Organisation key", with a one-line hint, to match the
+  PhishGuard page, which tells Business plan customers to paste their "organisation key". The stored setting is unchanged, so nothing needs re-entering.
+
+### Docs
+- Chrome Web Store test instructions and the technical documentation now describe the settings page as
+  it really is (no "Test Status" button, no visible API address).
+
+### Tests
+- `extension`: 131 unit tests (was 102); real-browser checks added for gateway links, look-alike
+  letters and the settings page labels.
+
 ## 0.4.0
 
 ### Added

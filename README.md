@@ -121,10 +121,10 @@ sam deploy --stack-name phishguard-lite-backend --capabilities CAPABILITY_IAM
 ## Configuration
 
 ### Extension Settings
-- **API Base URL**: Configure backend endpoint
+- **API address**: set in `extension/config.ts` (not shown on the settings page)
 - **Enable Extension**: Toggle phishing detection
 - **Enable Reporting**: Toggle report submission
-- **Tenant Key**: Organization identifier for reports
+- **Organisation key**: Business plan key that groups a team's reports (stored as `tenantKey`)
 
 ### Scoring Algorithm
 Customize detection weights in `extension/src/lib/scoring.ts`:

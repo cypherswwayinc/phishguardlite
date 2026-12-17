@@ -13,6 +13,7 @@ const EXPECT = { // id -> expected badge label (null = no badge)
   'redir-bad': 'High Risk', 'shortener': 'Caution', 'legit-ca': null, 'userinfo': 'High Risk',
   'legit-google': null, 'ip-host': 'Caution', 'brand-sub': 'High Risk', 'file-link': null,
   'hash-link': null, 'mail-link': null, 'safelink': 'Caution',
+  'proofpoint': 'High Risk', 'barracuda': 'Caution', 'lookalike': 'High Risk',
   'clipped': 'High Risk', 'late-direct': 'Caution', 'late-nested': 'Caution', 'late-href': 'Caution', 'compose-link': null,
 };
 
@@ -61,6 +62,15 @@ function compare(label, got) {
   const tip = await page.$eval('.pg-float .pg-tooltip', t => ({ shown: getComputedStyle(t).display === 'block', text: t.innerText })).catch(() => ({ shown: false, text: '' }));
   check('tooltip shows reasons + real destination of a redirect link', tip.shown && /secure-paypa1\.tk/.test(tip.text) && /Imitates|Look-alike/.test(tip.text), JSON.stringify(tip));
 
+  await page.hover('#proofpoint + .pg-wrap .pg-badge');
+  const ppTip = await page.$eval('.pg-float .pg-tooltip', t => t.innerText).catch(() => '');
+  check('tooltip shows the real destination behind a Proofpoint link', /Real destination:\s*paypal\.com\.account-verify\.net/.test(ppTip), ppTip);
+  await page.mouse.move(5, 5); await page.waitForTimeout(150);
+  await page.hover('#lookalike + .pg-wrap .pg-badge');
+  const lookTip = await page.$eval('.pg-float .pg-tooltip', t => t.innerText).catch(() => '');
+  check('tooltip names the brand a look-alike-letter link imitates', /Imitates PayPal: uses look-alike letters/.test(lookTip), lookTip);
+  await page.mouse.move(5, 5); await page.waitForTimeout(150);
+
   // Short email in a clipping container (Gmail's message body): the whole tooltip must stay visible.
   await page.hover('#clipped + .pg-wrap .pg-badge');
   const clip = await page.evaluate(() => {
@@ -89,6 +99,15 @@ function compare(label, got) {
     const id = new URL(sw.url()).host;
     const opts = await ctx.newPage();
     await opts.goto(`chrome-extension://${id}/index.html`);
+    const form = await opts.evaluate(() => {
+      const shown = (el) => !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+      return { keyLabel: document.querySelector('label[for="tenantKey"]')?.textContent.trim(), keyShown: shown(document.getElementById('tenantKey')), apiShown: shown(document.getElementById('apiBase')), tenantWordShown: /tenant/i.test(document.body.innerText) };
+    });
+    check('settings page: "Organisation key" field, no "Tenant" wording, API address hidden', form.keyLabel === 'Organisation key' && form.keyShown && !form.apiShown && !form.tenantWordShown, JSON.stringify(form));
+    await opts.fill('#tenantKey', 'acme-001'); await opts.click('#save'); await opts.waitForTimeout(300);
+    const savedKey = await sw.evaluate(async () => (await chrome.storage.sync.get('tenantKey')).tenantKey ?? (await chrome.storage.local.get('tenantKey')).tenantKey);
+    check('settings page: the key is still stored as tenantKey', savedKey === 'acme-001', String(savedKey));
+    await opts.fill('#tenantKey', ''); await opts.click('#save'); await opts.waitForTimeout(300);
     await opts.fill('#minScore', '60'); await opts.click('#save'); await page.waitForTimeout(700);
     const hi = await badges(page);
     check('raising minimum score to 60 hides Caution badges live, keeps High Risk', hi['shortener'] === null && hi['redir-bad'] === 'High Risk', JSON.stringify(hi));

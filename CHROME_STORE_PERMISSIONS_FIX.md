@@ -1,6 +1,6 @@
 # Chrome Web Store permissions: history and current state
 
-## Current permissions (version 0.4.0)
+## Current permissions (version 0.4.1)
 
 ```json
 {
@@ -34,6 +34,7 @@ Version 0.4.0 added three Outlook on the web addresses (`outlook.office365.com`,
 | 0.2.5 | Removed `https://*/*` from host permissions (this fixed the review warning) |
 | 0.3.0 | Removed `activeTab` and `scripting`, which the extension did not use |
 | 0.4.0 | Added three Outlook on the web addresses as content script matches |
+| 0.4.1 | No change |
 
 ## When a permission changes
 

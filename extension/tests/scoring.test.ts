@@ -142,6 +142,35 @@ test("brand-owned top-level domains (.microsoft) are never imitations", () => {
   const a = analyzeLink("https://outlook.cloud.microsoft/mail/");
   assert.equal(a!.score, 0);
 });
+// --- Look-alike letters (Cyrillic / Greek / accented) spelling a brand ---
+const lookAlikeHigh: [string, string][] = [
+  ["https://\u0440\u0430\u0443\u0440\u0430l.com/login", "PayPal"], // Cyrillic r-a-u-r-a + l: reads "paypal"
+  ["https://g\u043e\u043egle.com/login", "Google"], // Cyrillic o's
+  ["https://\u0430pple-support.com/", "Apple"], // Cyrillic a in front of a brand + lure word
+  ["https://\u03bfffice365.com/", "Microsoft 365"], // Greek omicron
+  ["https://amaz\u00f3n.com/", "Amazon"], // accented o
+  ["https://login.\u0440\u0430\u0443\u0440\u0430l.com/", "PayPal"], // look-alike behind a subdomain
+];
+for (const [u, brand] of lookAlikeHigh) {
+  test(`look-alike letters are High Risk and name the brand: ${u}`, () => {
+    const r = scoreUrl(u);
+    assert.equal(r.label, "High Risk", JSON.stringify(r));
+    assert.ok(r.reasons.some((x) => x.startsWith(`Imitates ${brand}: uses look-alike letters`)), JSON.stringify(r));
+  });
+}
+test("real foreign-language and accented names are not called imitations", () => {
+  for (const u of ["https://\u044f\u043d\u0434\u0435\u043a\u0441.\u0440\u0444/", "https://m\u00fcller-gmbh.de/", "https://caf\u00e9-qu\u00e9bec.ca/", "https://\u4f8b\u3048.jp/"]) {
+    const r = scoreUrl(u);
+    assert.ok(!r.reasons.some((x) => x.startsWith("Imitates")), `${u} ${JSON.stringify(r)}`);
+  }
+});
+test("look-alike letters behind a gateway wrapper are caught", () => {
+  const target = "https://\u0440\u0430\u0443\u0440\u0430l.com/login";
+  const a = analyzeLink(`https://urldefense.com/v3/__${new URL(target).toString()}__;!!AbC123!xYz$`, "Sign in to PayPal");
+  assert.equal(a!.label, "High Risk");
+  assert.equal(a!.viaRedirect, true);
+});
+
 test("friendly brand names appear in the reasons", () => {
   assert.match(scoreUrl("https://cra-arc-gc-refund.com/").reasons[0], /^Imitates CRA /);
   assert.match(scoreUrl("https://paypa1.com/").reasons[0], /^Look-alike of PayPal/);

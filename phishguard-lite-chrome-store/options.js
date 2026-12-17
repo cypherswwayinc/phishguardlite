@@ -1,20 +1,11 @@
-"use strict";
 (() => {
   // config.ts
   var CONFIG = {
-    // Custom Domain Configuration
-    // Set this to your business domain (e.g., "api.yourcompany.com")
-    // Leave empty to use AWS API Gateway URL
     CUSTOM_DOMAIN: "phishguard.cyphersway.com",
-    // Your domain here
-    // AWS Fallback (used if no custom domain is set)
     AWS_REGION: "us-east-1",
-    // Extension Settings
     EXTENSION_NAME: "PhishGuard Lite",
-    VERSION: "0.4.0",
-    // Feature Flags
+    VERSION: "0.4.1",
     ENABLE_CLOUD_SCORING: false,
-    // scoring is local-only; reports are sent only on user click
     ENABLE_REPORTING: true,
     ENABLE_LOCAL_DETECTION: true
   };
@@ -32,12 +23,13 @@
   var statusTimer;
   function setStatus(msg, ok = true) {
     const box = $("status");
-    if (!box) return;
+    if (!box)
+      return;
     box.textContent = msg;
     box.className = `status ${ok ? "success" : "error"}`;
     box.style.display = "block";
     clearTimeout(statusTimer);
-    statusTimer = window.setTimeout(() => box.style.display = "none", 5e3);
+    statusTimer = window.setTimeout(() => box.style.display = "none", 5000);
   }
   function readForm() {
     const minScore = Number($("minScore")?.value);
@@ -52,7 +44,8 @@
   function writeForm(s) {
     const set = (id, fn) => {
       const el = $(id);
-      if (el) fn(el);
+      if (el)
+        fn(el);
     };
     set("enabled", (el) => el.checked = s.enabled ?? true);
     set("enableReporting", (el) => el.checked = s.enableReporting ?? true);
@@ -64,13 +57,11 @@
     let stored = {};
     try {
       stored = await chrome.storage.sync.get(KEYS);
-    } catch {
-    }
+    } catch {}
     if (Object.keys(stored).length === 0) {
       try {
         stored = await chrome.storage.local.get(KEYS);
-      } catch {
-      }
+      } catch {}
     }
     writeForm(stored);
   }
@@ -92,7 +83,7 @@
         await chrome.storage.local.set(settings);
       }
       writeForm(settings);
-      setStatus("Settings saved \u2713");
+      setStatus("Settings saved ✓");
     } catch (e) {
       setStatus("Could not save settings: " + (e instanceof Error ? e.message : String(e)), false);
     } finally {
@@ -104,7 +95,8 @@
   }
   function addInfoBox() {
     const status = $("status");
-    if (!status?.parentNode) return;
+    if (!status?.parentNode)
+      return;
     const box = document.createElement("div");
     box.className = "info-box";
     const title = document.createElement("h4");
@@ -125,7 +117,7 @@
     status.parentNode.insertBefore(box, status.nextSibling);
   }
   document.addEventListener("DOMContentLoaded", () => {
-    void load();
+    load();
     $("save")?.addEventListener("click", () => void save());
     $("reset")?.addEventListener("click", () => {
       writeForm({});

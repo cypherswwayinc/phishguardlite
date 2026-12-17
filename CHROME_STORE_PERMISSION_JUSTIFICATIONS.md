@@ -1,6 +1,6 @@
 # Chrome Web Store permission justifications: PhishGuard Lite
 
-These match `extension/manifest.json` at version 0.4.0. The extension requests one API permission (`storage`) and runs on six addresses. It does not request `activeTab`, `scripting` or access to all websites. If the manifest changes, change this file in the same commit.
+These match `extension/manifest.json` at version 0.4.1. The extension requests one API permission (`storage`) and runs on six addresses. It does not request `activeTab`, `scripting` or access to all websites. If the manifest changes, change this file in the same commit.
 
 Each field in the Web Store dashboard allows 1,000 characters. The text below is under that.
 

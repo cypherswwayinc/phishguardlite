@@ -214,7 +214,7 @@ GET /admin/api/reports/summary
 
 ### Installation
 1. **Download Extension**: Load unpacked from the `dist` folder
-2. **Configure Settings**: Set API URL and tenant key
+2. **Configure Settings**: Business plan customers paste their organisation key
 3. **Enable Features**: Turn on detection and reporting
 
 ### Daily Usage
@@ -226,8 +226,7 @@ GET /admin/api/reports/summary
 ### Settings Configuration
 - **Enable Extension**: Turn phishing detection on/off
 - **Minimum Score**: Set threshold for warnings (default: 20)
-- **API Base URL**: Your backend API endpoint
-- **Tenant Key**: Your organization identifier
+- **Organisation key**: Your Business plan key (stored as `tenantKey`)
 - **Enable Reporting**: Allow reporting suspicious links
 
 ---
@@ -435,7 +434,11 @@ curl https://your-api.execute-api.us-east-1.amazonaws.com/Prod/health
 
 ## Changelog
 
-### Version 0.2.1 (Current)
+### Version 0.4.1 (Current)
+See `CHANGELOG.md` for everything since 0.2.1: Outlook addresses, stronger detection, welcome page,
+toolbar status, link unwrapping for email gateways, and look-alike letter detection.
+
+### Version 0.2.1
 - **Admin Dashboard**: Full reporting interface
 - **S3 Integration**: Cloud storage for reports
 - **Multi-tenant Support**: Organization-based reporting
@@ -457,7 +460,7 @@ curl https://your-api.execute-api.us-east-1.amazonaws.com/Prod/health
 2. **Deploy Backend**: Follow deployment guide
 3. **Build Extension**: Run build commands
 4. **Load Extension**: Install in Chrome
-5. **Configure Settings**: Set API URL and tenant key
+5. **Configure Settings**: Set the API address in `extension/config.ts`; Business plan customers paste their organisation key in the settings page
 6. **Start Using**: Browse and detect phishing
 
 **Welcome to PhishGuard Lite!** 

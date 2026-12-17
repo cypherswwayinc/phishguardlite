@@ -26,12 +26,11 @@
   - ✅ "Enable detection" checkbox is checked by default
   - ✅ "Enable Report Suspicious" checkbox is checked by default  
   - ✅ "Minimum score" is set to 20 by default
-  - ✅ "API Base URL" shows: https://phishguard.cyphersway.com
-  - ✅ "Tenant Key" shows: demo (default test value)
+  - ✅ "Organisation key" is empty (it is only used by Business plan customers)
 - **Test Actions**:
-  - Change minimum score to 15, save, then reset to defaults
-  - Toggle checkboxes on/off and save
-  - Click "Test Status" button to verify API connectivity
+  - Change minimum score to 60 and save: Caution badges disappear from open Gmail or Outlook tabs without a reload. Set it back to 20 and save
+  - Toggle the checkboxes on and off and save
+  - Press "Reset to Defaults", then Save
 
 #### **3. Phishing Detection Testing**
 - **Test URLs** (Safe for testing):
